@@ -116,6 +116,14 @@ namespace AudioMarkerReview
                 return;
             }
 
+            if (modifiers == ModifierKeys.None &&
+                (e.Key == Key.Oem4 || e.Key == Key.Oem6))
+            {
+                AdjustPlaybackSpeed(e.Key == Key.Oem4 ? -1 : 1);
+                e.Handled = true;
+                return;
+            }
+
             if (modifiers != ModifierKeys.None && modifiers != ModifierKeys.Shift) return;
             if (TrackComboBox.IsKeyboardFocusWithin || SpeedComboBox.IsKeyboardFocusWithin ||
                 _playbackReader == null) return;
@@ -130,6 +138,16 @@ namespace AudioMarkerReview
                                            direction * seekSeconds * 1000);
             SeekTo(targetMs);
             e.Handled = true;
+        }
+
+        private void AdjustPlaybackSpeed(int direction)
+        {
+            if (SpeedComboBox.Items.Count == 0) return;
+            int currentIndex = SpeedComboBox.SelectedIndex;
+            if (currentIndex < 0) return;
+
+            SpeedComboBox.SelectedIndex = Math.Max(0,
+                Math.Min(SpeedComboBox.Items.Count - 1, currentIndex + direction));
         }
 
         private static UserSettings LoadUserSettings()

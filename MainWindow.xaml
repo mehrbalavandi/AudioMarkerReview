@@ -51,11 +51,9 @@
                         ToolTip="Writes this track's markers into &lt;document&gt;_markers.docx and keeps every other table (and its markers) as it is. Shift+click to choose another file."/>
                 <Button x:Name="PlayPauseButton" Content="Play" Click="PlayPauseButton_Click" Width="60" IsEnabled="False"
                         ToolTip="Play or pause (Space)"/>
-                <TextBlock Text="Time:" VerticalAlignment="Center" Margin="8,0,3,0"/>
-                <TextBlock x:Name="PlaybackTimeText" Text="00:00.000" VerticalAlignment="Center"
-                           FontFamily="Consolas" MinWidth="82" ToolTip="Current playback position"/>
                 <TextBlock Text="Speed:" VerticalAlignment="Center" Margin="8,0,2,0"/>
-                <ComboBox x:Name="SpeedComboBox" Width="50" SelectionChanged="SpeedComboBox_SelectionChanged" SelectedIndex="2">
+                <ComboBox x:Name="SpeedComboBox" Width="50" SelectionChanged="SpeedComboBox_SelectionChanged" SelectedIndex="2"
+                          ToolTip="Playback speed ([ slower, ] faster)">
                     <ComboBoxItem Content="0.5x"/>
                     <ComboBoxItem Content="0.75x"/>
                     <ComboBoxItem Content="1.0x"/>
@@ -101,15 +99,25 @@
             </ScrollViewer>
         </Border>
 
-        <ScrollViewer x:Name="WaveScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-            <Grid x:Name="WaveHostGrid" Height="180" Width="800" Background="#1E1E1E"
-                  MouseLeftButtonDown="WaveHostGrid_MouseLeftButtonDown">
-                <Path x:Name="WaveformPath" Fill="#4FA8E0" Stretch="None"
-                      HorizontalAlignment="Left" VerticalAlignment="Top"/>
-                <Canvas x:Name="MarkerCanvas" Background="Transparent"/>
-                <Line x:Name="PlayheadLine" Stroke="Red" StrokeThickness="2"
-                      Y1="0" Y2="180" X1="0" X2="0" IsHitTestVisible="False"/>
-            </Grid>
-        </ScrollViewer>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <TextBlock x:Name="PlaybackTimeText" Grid.Row="0" Text="00:00.000"
+                       HorizontalAlignment="Right" FontFamily="Consolas" Margin="8,3,12,3"
+                       ToolTip="Current playback position"/>
+            <ScrollViewer x:Name="WaveScrollViewer" Grid.Row="1"
+                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <Grid x:Name="WaveHostGrid" Height="180" Width="800" Background="#1E1E1E"
+                      MouseLeftButtonDown="WaveHostGrid_MouseLeftButtonDown">
+                    <Path x:Name="WaveformPath" Fill="#4FA8E0" Stretch="None"
+                          HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                    <Canvas x:Name="MarkerCanvas" Background="Transparent"/>
+                    <Line x:Name="PlayheadLine" Stroke="Red" StrokeThickness="2"
+                          Y1="0" Y2="180" X1="0" X2="0" IsHitTestVisible="False"/>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
     </DockPanel>
 </Window>
