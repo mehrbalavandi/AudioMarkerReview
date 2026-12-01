@@ -223,20 +223,11 @@ namespace AudioMarkerReview
 
         private void SettingsButton_Click(object sender, RoutedEventArgs e)
         {
-            SaveCurrentSession();
+            UpdateCurrentSessionSettings();
             var dialog = new SettingsWindow(_userSettings) { Owner = this };
             if (dialog.ShowDialog() != true || dialog.Settings == null) return;
 
-            try
-            {
-                dialog.Settings.Save();
-                _userSettings = dialog.Settings;
-            }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
-            {
-                MessageBox.Show(this, $"Could not save settings:\n{ex.Message}", "Settings",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            _userSettings = dialog.Settings;
         }
 
         // =====================================================================
@@ -268,7 +259,6 @@ namespace AudioMarkerReview
 
         private void LoadAudioFile(string picked, bool restorePosition)
         {
-            SaveCurrentSession();
             CleanupPlayback();
             try
             {
@@ -304,7 +294,6 @@ namespace AudioMarkerReview
                     UpdatePlayheadPosition(_playbackReader.CurrentTime);
                 }
                 UpdateStatus();
-                SaveCurrentSession();
             }
             catch (Exception ex)
             {
@@ -1015,14 +1004,12 @@ namespace AudioMarkerReview
             if (_audio == null) return;
             _pixelsPerSecond = Math.Max(MinPixelsPerSecond, Math.Min(MaxPixelsPerSecond, _pixelsPerSecond * factor));
             RebuildWaveform();
-            SaveCurrentSession();
         }
 
         private void ResetZoom()
         {
             _pixelsPerSecond = DefaultPixelsPerSecond;
             RebuildWaveform();
-            SaveCurrentSession();
         }
 
         private void WaveHostGrid_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -1110,9 +1097,6 @@ namespace AudioMarkerReview
                 UpdatePlayheadPosition(GetPlaybackPosition());
                 PlayPauseButton.Content = "Play";
                 _playbackTimer.Stop();
-                Dispatcher.BeginInvoke(
-                    new Action(SaveCurrentSession),
-                    System.Windows.Threading.DispatcherPriority.Background);
             }
             else
             {
@@ -1134,7 +1118,6 @@ namespace AudioMarkerReview
             ms = Math.Max(0, Math.Min(ms, (int)(_audio.DurationSeconds * 1000)));
             bool resumePlayback = _waveOut?.PlaybackState == PlaybackState.Playing;
             ResetPlaybackAt(TimeSpan.FromMilliseconds(ms), resumePlayback);
-            SaveCurrentSession();
         }
 
         private void ResetPlaybackAt(TimeSpan position, bool resumePlayback)
@@ -1176,7 +1159,6 @@ namespace AudioMarkerReview
                 _playbackTimer.Stop();
                 PlayPauseButton.Content = "Play";
                 UpdatePlayheadPosition(GetPlaybackPosition());
-                SaveCurrentSession();
             });
             _waveOut = player;
             SetPlaybackPositionAnchor(positionAnchor);
@@ -1229,7 +1211,6 @@ namespace AudioMarkerReview
             if (_playbackReader != null)
                 ResetPlaybackAt(position, resumePlayback);
 
-            SaveCurrentSession();
         }
 
         private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -1237,12 +1218,7 @@ namespace AudioMarkerReview
             VolumeValueText.Text = $"{Math.Round(VolumeSlider.Value * 100):0}%";
             if (_waveOut != null)
                 _waveOut.Volume = (float)VolumeSlider.Value;
-            if (_settingsLoaded && Mouse.LeftButton != MouseButtonState.Pressed)
-                SaveCurrentSession();
         }
-
-        private void VolumeSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) =>
-            SaveCurrentSession();
 
         /// <summary>Reads the "1.25x" style text of the selected ComboBoxItem and applies
         /// it as SoundTouch's Tempo (speed changes, pitch stays put — no chipmunk effect).</summary>
@@ -1273,7 +1249,6 @@ namespace AudioMarkerReview
         {
             int ms = (int)position.TotalMilliseconds;
             PlaybackTimeText.Text = FormatPlaybackTime(position);
-            PlaybackTimeMs.Text = position.TotalMilliseconds.ToString();
 
             double x = MsToPixels(ms);
             PlayheadLine.X1 = x;
@@ -1329,6 +1304,21 @@ namespace AudioMarkerReview
         {
             if (!_settingsLoaded) return;
 
+            UpdateCurrentSessionSettings();
+
+            try
+            {
+                _userSettings.Save();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show(this, $"Could not save settings:\n{ex.Message}", "Settings",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void UpdateCurrentSessionSettings()
+        {
             if (_playbackReader != null)
                 _userSettings.PlaybackPositionTicks = GetPlaybackPosition().Ticks;
             if (_audioPath != null)
@@ -1340,16 +1330,6 @@ namespace AudioMarkerReview
                 _userSettings.PlaybackSpeedIndex = SpeedComboBox.SelectedIndex;
                 if (TryGetSelectedPlaybackSpeed(out double speed))
                     _userSettings.PlaybackSpeed = speed;
-            }
-
-            try
-            {
-                _userSettings.Save();
-            }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
-            {
-                MessageBox.Show(this, $"Could not save settings:\n{ex.Message}", "Settings",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
