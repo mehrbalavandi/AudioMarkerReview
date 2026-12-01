@@ -973,6 +973,7 @@ namespace AudioMarkerReview
             if (_playbackReader == null) return;
             double x = e.GetPosition(WaveHostGrid).X;
             int ms = PixelsToMs(x);
+            PausePlaybackIfPlaying();
             SeekTo(ms);
         }
 
@@ -1005,6 +1006,7 @@ namespace AudioMarkerReview
                 border.MouseLeftButtonDown += (s, e) =>
                 {
                     int idx = (int)((Border)s!).Tag;
+                    PausePlaybackIfPlaying();
                     SeekTo(_boundariesMs[idx]);
                 };
                 WordsItemsControl.Items.Add(border);
@@ -1059,6 +1061,12 @@ namespace AudioMarkerReview
                 PlayPauseButton.Content = "Pause";
                 _playbackTimer.Start();
             }
+        }
+
+        private void PausePlaybackIfPlaying()
+        {
+            if (_waveOut?.PlaybackState == PlaybackState.Playing)
+                TogglePlayback();
         }
 
         private void SeekTo(int ms)
