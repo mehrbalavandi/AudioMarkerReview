@@ -92,9 +92,9 @@
                            VerticalAlignment="Center" Margin="2,0,4,0"/>
                 <Separator/>
                 <Button x:Name="ZoomOutButton" Content="Zoom −" Click="ZoomOutButton_Click" Padding="8,2"
-                        ToolTip="Zoom out (- or Ctrl+mouse wheel down)"/>
+                        ToolTip="Zoom out (- or Ctrl+mouse wheel down); Ctrl+0 resets zoom"/>
                 <Button x:Name="ZoomInButton" Content="Zoom +" Click="ZoomInButton_Click" Padding="8,2"
-                        ToolTip="Zoom in (+ or Ctrl+mouse wheel up)"/>
+                        ToolTip="Zoom in (+ or Ctrl+mouse wheel up); Ctrl+0 resets zoom"/>
             </ToolBar>
         </StackPanel>
 

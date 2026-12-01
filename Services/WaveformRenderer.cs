@@ -66,7 +66,6 @@ namespace AudioMarkerReview.Services
         public static PathGeometry BuildPeaksGeometry(float[] samples, double totalWidthPixels, double height)
         {
             int width = Math.Max(1, (int)Math.Round(totalWidthPixels));
-            int samplesPerPixel = Math.Max(1, samples.Length / width);
             double mid = height / 2.0;
 
             var top = new PointCollection(width);
@@ -74,8 +73,8 @@ namespace AudioMarkerReview.Services
 
             for (int px = 0; px < width; px++)
             {
-                int start = px * samplesPerPixel;
-                int end = Math.Min(samples.Length, start + samplesPerPixel);
+                int start = (int)((long)px * samples.Length / width);
+                int end = (int)((long)(px + 1) * samples.Length / width);
                 float min = 0f, max = 0f;
                 for (int i = start; i < end; i++)
                 {

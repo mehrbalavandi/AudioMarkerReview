@@ -57,7 +57,8 @@ namespace AudioMarkerReview
         private int _currentWordIndex = -1;
 
         // ---- waveform / markers ------------------------------------------------
-        private double _pixelsPerSecond = 60;
+        private const double DefaultPixelsPerSecond = 60;
+        private double _pixelsPerSecond = DefaultPixelsPerSecond;
         private const double MinPixelsPerSecond = 8;
         private const double MaxPixelsPerSecond = 500;
         private const double MinMarkerGapPixels = 3;
@@ -119,6 +120,11 @@ namespace AudioMarkerReview
                 else if (e.Key == Key.Y && RedoButton.IsEnabled)
                 {
                     Redo();
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.D0 || e.Key == Key.NumPad0)
+                {
+                    ResetZoom();
                     e.Handled = true;
                 }
                 return;
@@ -735,9 +741,9 @@ namespace AudioMarkerReview
         {
             if (_audio == null) return;
 
-            double totalWidth = Math.Max(WaveScrollViewer.ActualWidth, _audio.DurationSeconds * _pixelsPerSecond);
-            WaveHostGrid.Width = totalWidth;
-            WaveformPath.Data = WaveformRenderer.BuildPeaksGeometry(_audio.Samples, totalWidth, WaveHeight);
+            double waveformWidth = _audio.DurationSeconds * _pixelsPerSecond;
+            WaveHostGrid.Width = Math.Max(WaveScrollViewer.ActualWidth, waveformWidth);
+            WaveformPath.Data = WaveformRenderer.BuildPeaksGeometry(_audio.Samples, waveformWidth, WaveHeight);
             RebuildMarkers();
         }
 
@@ -1006,6 +1012,13 @@ namespace AudioMarkerReview
         {
             if (_audio == null) return;
             _pixelsPerSecond = Math.Max(MinPixelsPerSecond, Math.Min(MaxPixelsPerSecond, _pixelsPerSecond * factor));
+            RebuildWaveform();
+            SaveCurrentSession();
+        }
+
+        private void ResetZoom()
+        {
+            _pixelsPerSecond = DefaultPixelsPerSecond;
             RebuildWaveform();
             SaveCurrentSession();
         }
