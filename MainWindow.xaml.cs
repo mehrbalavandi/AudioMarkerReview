@@ -50,6 +50,7 @@ namespace AudioMarkerReview
         private WaveOutEvent? _waveOut;
         private readonly DispatcherTimerWrapper _playbackTimer;
         private UserSettings _userSettings;
+        private bool _settingsLoaded;
         private int _currentWordIndex = -1;
 
         // ---- waveform / markers ------------------------------------------------
@@ -81,10 +82,19 @@ namespace AudioMarkerReview
         {
             InitializeComponent();
             _userSettings = LoadUserSettings();
+            _pixelsPerSecond = _userSettings.ZoomPixelsPerSecond;
+            SpeedComboBox.SelectedIndex = _userSettings.PlaybackSpeedIndex;
+            VolumeSlider.Value = _userSettings.Volume;
+            _settingsLoaded = true;
             VolumeSlider.ValueChanged += VolumeSlider_ValueChanged;
             VolumeValueText.Text = $"{Math.Round(VolumeSlider.Value * 100):0}%";
             _playbackTimer = new DispatcherTimerWrapper(TimeSpan.FromMilliseconds(20), PlaybackTimer_Tick);
-            Closing += (_, _) => CleanupPlayback();
+            Closing += (_, _) =>
+            {
+                SaveCurrentSession();
+                CleanupPlayback();
+            };
+            Loaded += MainWindow_Loaded;
             PreviewKeyDown += MainWindow_PreviewKeyDown;
         }
 
@@ -194,7 +204,7 @@ namespace AudioMarkerReview
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
                                        ex is JsonException || ex is InvalidDataException)
             {
-                MessageBox.Show($"Could not load settings. Default seek amounts will be used.\n{ex.Message}",
+                MessageBox.Show($"Could not load settings. Default settings will be used.\n{ex.Message}",
                     "Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return new UserSettings();
             }
@@ -202,6 +212,7 @@ namespace AudioMarkerReview
 
         private void SettingsButton_Click(object sender, RoutedEventArgs e)
         {
+            SaveCurrentSession();
             var dialog = new SettingsWindow(_userSettings) { Owner = this };
             if (dialog.ShowDialog() != true || dialog.Settings == null) return;
 
@@ -227,9 +238,29 @@ namespace AudioMarkerReview
             string? picked = AudioFilePicker.Pick(this, _audioPath);
             if (picked == null) return;
 
+            LoadAudioFile(picked, restorePosition: false);
+        }
+
+        private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(_userSettings.LastAudioPath)) return;
+            if (!File.Exists(_userSettings.LastAudioPath))
+            {
+                MessageBox.Show(this,
+                    $"The last opened audio file could not be found:\n{_userSettings.LastAudioPath}",
+                    "Restore session", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            LoadAudioFile(_userSettings.LastAudioPath, restorePosition: true);
+        }
+
+        private void LoadAudioFile(string picked, bool restorePosition)
+        {
+            SaveCurrentSession();
+            CleanupPlayback();
             try
             {
-                CleanupPlayback();
                 _audio = AudioLoader.Load(picked);
                 _audioPath = picked;
 
@@ -241,7 +272,11 @@ namespace AudioMarkerReview
                 _waveOut = new WaveOutEvent();
                 _waveOut.Init(_soundTouch);
                 _waveOut.Volume = (float)VolumeSlider.Value;
-                _waveOut.PlaybackStopped += (_, _) => Dispatcher.Invoke(() => PlayPauseButton.Content = "Play");
+                _waveOut.PlaybackStopped += (_, _) => Dispatcher.Invoke(() =>
+                {
+                    PlayPauseButton.Content = "Play";
+                    SaveCurrentSession();
+                });
 
                 PlayPauseButton.IsEnabled = true;
 
@@ -254,8 +289,18 @@ namespace AudioMarkerReview
 
                 EnsureBoundariesInitialized();
                 RebuildWaveform();
-                UpdatePlayheadPosition(_playbackReader.CurrentTime);
+                if (restorePosition)
+                {
+                    int resumePositionMs = (int)Math.Min(int.MaxValue,
+                        _userSettings.PlaybackPositionTicks / TimeSpan.TicksPerMillisecond);
+                    SeekTo(resumePositionMs);
+                }
+                else
+                {
+                    UpdatePlayheadPosition(_playbackReader.CurrentTime);
+                }
                 UpdateStatus();
+                SaveCurrentSession();
             }
             catch (Exception ex)
             {
@@ -966,6 +1011,7 @@ namespace AudioMarkerReview
             if (_audio == null) return;
             _pixelsPerSecond = Math.Max(MinPixelsPerSecond, Math.Min(MaxPixelsPerSecond, _pixelsPerSecond * factor));
             RebuildWaveform();
+            SaveCurrentSession();
         }
 
         private void WaveHostGrid_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -1054,6 +1100,7 @@ namespace AudioMarkerReview
                     UpdatePlayheadPosition(_playbackReader.CurrentTime);
                 PlayPauseButton.Content = "Play";
                 _playbackTimer.Stop();
+                SaveCurrentSession();
             }
             else
             {
@@ -1076,17 +1123,27 @@ namespace AudioMarkerReview
             _playbackReader.CurrentTime = TimeSpan.FromMilliseconds(ms);
             _soundTouch?.Clear(); // flush internal time-stretch buffers so playback doesn't resume mid-stale-chunk
             UpdatePlayheadPosition(_playbackReader.CurrentTime);
+            SaveCurrentSession();
         }
 
-        private void SpeedComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        private void SpeedComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
             ApplyCurrentSpeedSelection();
+            if (_settingsLoaded)
+                SaveCurrentSession();
+        }
 
         private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             VolumeValueText.Text = $"{Math.Round(VolumeSlider.Value * 100):0}%";
             if (_waveOut != null)
                 _waveOut.Volume = (float)VolumeSlider.Value;
+            if (_settingsLoaded && Mouse.LeftButton != MouseButtonState.Pressed)
+                SaveCurrentSession();
         }
+
+        private void VolumeSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) =>
+            SaveCurrentSession();
 
         /// <summary>Reads the "1.25x" style text of the selected ComboBoxItem and applies
         /// it as SoundTouch's Tempo (speed changes, pitch stays put — no chipmunk effect).</summary>
@@ -1161,6 +1218,30 @@ namespace AudioMarkerReview
             _soundTouch = null; // no Dispose exposed — it holds no unmanaged resources of its own
             _playbackReader?.Dispose();
             _playbackReader = null;
+        }
+
+        private void SaveCurrentSession()
+        {
+            if (!_settingsLoaded) return;
+
+            if (_playbackReader != null)
+                _userSettings.PlaybackPositionTicks = _playbackReader.CurrentTime.Ticks;
+            if (_audioPath != null)
+                _userSettings.LastAudioPath = _audioPath;
+            _userSettings.ZoomPixelsPerSecond = _pixelsPerSecond;
+            _userSettings.Volume = VolumeSlider.Value;
+            if (SpeedComboBox.SelectedIndex >= 0)
+                _userSettings.PlaybackSpeedIndex = SpeedComboBox.SelectedIndex;
+
+            try
+            {
+                _userSettings.Save();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show(this, $"Could not save settings:\n{ex.Message}", "Settings",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         // =====================================================================
