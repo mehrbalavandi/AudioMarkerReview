@@ -118,6 +118,13 @@ namespace AudioMarkerReview
                 return;
             }
 
+            if (modifiers == ModifierKeys.None && e.Key == Key.C && ClearSelectionButton.IsEnabled)
+            {
+                ClearSelectionButton_Click(ClearSelectionButton, new RoutedEventArgs());
+                e.Handled = true;
+                return;
+            }
+
             if (modifiers == ModifierKeys.None &&
                 (e.Key == Key.Add || e.Key == Key.Subtract ||
                  e.Key == Key.OemMinus))

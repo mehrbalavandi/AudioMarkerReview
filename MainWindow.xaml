@@ -32,8 +32,6 @@
             <ToolBar>
                 <Button x:Name="OpenAudioButton" Content="Audio" Click="OpenAudioButton_Click" Padding="8,2"
                         ToolTip="Open audio (Ctrl+O)"/>
-                <Button x:Name="SettingsButton" Content="Settings" Click="SettingsButton_Click" Padding="8,2"
-                        ToolTip="Configure the Left/Right seek amounts"/>
                 <Button x:Name="OpenDocxButton" Content="Word" Click="OpenDocxButton_Click" Padding="8,2"/>
                 <Button x:Name="OpenTextButton" Content="(.txt)" Click="OpenTextButton_Click" Padding="8,2"/>
                 <Button x:Name="LoadDraftButton" Content="Draft JSON" Click="LoadDraftButton_Click" Padding="8,2"/>
@@ -45,10 +43,30 @@
                           VerticalAlignment="Center" Margin="8,0,0,0"
                           Checked="AutoMatchCheckBox_Changed" Unchecked="AutoMatchCheckBox_Changed"
                           ToolTip="Pick the table whose first-row name matches the audio file name (e.g. Test3_S2.mp3 → &quot;Test 3 - Section 2&quot;)."/>
-            </ToolBar>
-            <ToolBar>
+                <Separator/>
                 <Button x:Name="ExportDocxButton" Content="To Word (.docx)" Click="ExportDocxButton_Click" Padding="8,2" IsEnabled="True"
                         ToolTip="Writes this track's markers into &lt;document&gt;_markers.docx and keeps every other table (and its markers) as it is. Shift+click to choose another file."/>
+                <Button x:Name="CopyMarkersButton" Content="Copy Marker Text" Click="CopyMarkersButton_Click" Padding="8,2" IsEnabled="False"/>
+                <Button x:Name="SaveMarkersButton" Content="Save As .txt..." Click="SaveMarkersButton_Click" Padding="8,2" IsEnabled="False"/>
+            </ToolBar>
+            <ToolBar>
+                <Button x:Name="SettingsButton" Content="Settings" Click="SettingsButton_Click" Padding="8,2"
+                        ToolTip="Configure the Left/Right seek amounts"/>
+                <Separator/>
+                <Button x:Name="UndoButton" Content="Undo" Click="UndoButton_Click" Padding="8,2" IsEnabled="False" ToolTip="Ctrl+Z"/>
+                <Button x:Name="RedoButton" Content="Redo" Click="RedoButton_Click" Padding="8,2" IsEnabled="False" ToolTip="Ctrl+Y"/>
+                <Separator/>
+                <TextBlock Text="Selected markers:" VerticalAlignment="Center" Margin="4,0,2,0"/>
+                <TextBlock x:Name="SelectionInfoText" Text="0" VerticalAlignment="Center" FontWeight="Bold" Margin="0,0,10,0" MinWidth="14"/>
+                <Button x:Name="NudgeMinus50Button" Content="◀ 50ms" Click="NudgeMinus50Button_Click" Padding="6,2" IsEnabled="False"/>
+                <Button x:Name="NudgeMinus10Button" Content="◀ 10ms" Click="NudgeMinus10Button_Click" Padding="6,2" IsEnabled="False"/>
+                <Button x:Name="NudgePlus10Button" Content="10ms ▶" Click="NudgePlus10Button_Click" Padding="6,2" IsEnabled="False"/>
+                <Button x:Name="NudgePlus50Button" Content="50ms ▶" Click="NudgePlus50Button_Click" Padding="6,2" IsEnabled="False"/>
+                <Separator/>
+                <Button x:Name="ClearSelectionButton" Content="Clear Selection" Click="ClearSelectionButton_Click" Padding="6,2"
+                        IsEnabled="False" ToolTip="Clear marker selection (C)"/>
+            </ToolBar>
+            <ToolBar>
                 <Button x:Name="PlayPauseButton" Content="Play" Click="PlayPauseButton_Click" Width="60" IsEnabled="False"
                         ToolTip="Play or pause (Space)"/>
                 <TextBlock Text="Speed:" VerticalAlignment="Center" Margin="8,0,2,0"/>
@@ -68,26 +86,10 @@
                 <TextBlock x:Name="VolumeValueText" Text="100%" MinWidth="38"
                            VerticalAlignment="Center" Margin="2,0,4,0"/>
                 <Separator/>
-                <Button x:Name="UndoButton" Content="Undo" Click="UndoButton_Click" Padding="8,2" IsEnabled="False" ToolTip="Ctrl+Z"/>
-                <Button x:Name="RedoButton" Content="Redo" Click="RedoButton_Click" Padding="8,2" IsEnabled="False" ToolTip="Ctrl+Y"/>
-                <Separator/>
                 <Button x:Name="ZoomOutButton" Content="Zoom −" Click="ZoomOutButton_Click" Padding="8,2"
                         ToolTip="Zoom out (- or Ctrl+mouse wheel down)"/>
                 <Button x:Name="ZoomInButton" Content="Zoom +" Click="ZoomInButton_Click" Padding="8,2"
                         ToolTip="Zoom in (+ or Ctrl+mouse wheel up)"/>
-                <Separator/>
-                <Button x:Name="CopyMarkersButton" Content="Copy Marker Text" Click="CopyMarkersButton_Click" Padding="8,2" IsEnabled="False"/>
-                <Button x:Name="SaveMarkersButton" Content="Save As .txt..." Click="SaveMarkersButton_Click" Padding="8,2" IsEnabled="False"/>
-            </ToolBar>
-            <ToolBar>
-                <TextBlock Text="Selected markers:" VerticalAlignment="Center" Margin="4,0,2,0"/>
-                <TextBlock x:Name="SelectionInfoText" Text="0" VerticalAlignment="Center" FontWeight="Bold" Margin="0,0,10,0" MinWidth="14"/>
-                <Button x:Name="NudgeMinus50Button" Content="◀ 50ms" Click="NudgeMinus50Button_Click" Padding="6,2" IsEnabled="False"/>
-                <Button x:Name="NudgeMinus10Button" Content="◀ 10ms" Click="NudgeMinus10Button_Click" Padding="6,2" IsEnabled="False"/>
-                <Button x:Name="NudgePlus10Button" Content="10ms ▶" Click="NudgePlus10Button_Click" Padding="6,2" IsEnabled="False"/>
-                <Button x:Name="NudgePlus50Button" Content="50ms ▶" Click="NudgePlus50Button_Click" Padding="6,2" IsEnabled="False"/>
-                <Separator/>
-                <Button x:Name="ClearSelectionButton" Content="Clear Selection" Click="ClearSelectionButton_Click" Padding="6,2" IsEnabled="False"/>
             </ToolBar>
         </ToolBarTray>
 
