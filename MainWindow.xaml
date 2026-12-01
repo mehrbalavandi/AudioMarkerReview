@@ -51,6 +51,9 @@
                         ToolTip="Writes this track's markers into &lt;document&gt;_markers.docx and keeps every other table (and its markers) as it is. Shift+click to choose another file."/>
                 <Button x:Name="PlayPauseButton" Content="Play" Click="PlayPauseButton_Click" Width="60" IsEnabled="False"
                         ToolTip="Play or pause (Space)"/>
+                <TextBlock Text="Time:" VerticalAlignment="Center" Margin="8,0,3,0"/>
+                <TextBlock x:Name="PlaybackTimeText" Text="00:00.000" VerticalAlignment="Center"
+                           FontFamily="Consolas" MinWidth="82" ToolTip="Current playback position"/>
                 <TextBlock Text="Speed:" VerticalAlignment="Center" Margin="8,0,2,0"/>
                 <ComboBox x:Name="SpeedComboBox" Width="50" SelectionChanged="SpeedComboBox_SelectionChanged" SelectedIndex="2">
                     <ComboBoxItem Content="0.5x"/>
