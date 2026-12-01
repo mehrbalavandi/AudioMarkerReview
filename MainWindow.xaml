@@ -30,7 +30,10 @@
     <DockPanel>
         <ToolBarTray DockPanel.Dock="Top">
             <ToolBar>
-                <Button x:Name="OpenAudioButton" Content="Audio" Click="OpenAudioButton_Click" Padding="8,2"/>
+                <Button x:Name="OpenAudioButton" Content="Audio" Click="OpenAudioButton_Click" Padding="8,2"
+                        ToolTip="Open audio (Ctrl+O)"/>
+                <Button x:Name="SettingsButton" Content="Settings" Click="SettingsButton_Click" Padding="8,2"
+                        ToolTip="Configure the Left/Right seek amounts"/>
                 <Button x:Name="OpenDocxButton" Content="Word" Click="OpenDocxButton_Click" Padding="8,2"/>
                 <Button x:Name="OpenTextButton" Content="(.txt)" Click="OpenTextButton_Click" Padding="8,2"/>
                 <Button x:Name="LoadDraftButton" Content="Draft JSON" Click="LoadDraftButton_Click" Padding="8,2"/>
@@ -46,7 +49,8 @@
             <ToolBar>
                 <Button x:Name="ExportDocxButton" Content="To Word (.docx)" Click="ExportDocxButton_Click" Padding="8,2" IsEnabled="True"
                         ToolTip="Writes this track's markers into &lt;document&gt;_markers.docx and keeps every other table (and its markers) as it is. Shift+click to choose another file."/>
-                <Button x:Name="PlayPauseButton" Content="Play" Click="PlayPauseButton_Click" Width="60" IsEnabled="False"/>
+                <Button x:Name="PlayPauseButton" Content="Play" Click="PlayPauseButton_Click" Width="60" IsEnabled="False"
+                        ToolTip="Play or pause (Space)"/>
                 <TextBlock Text="Speed:" VerticalAlignment="Center" Margin="8,0,2,0"/>
                 <ComboBox x:Name="SpeedComboBox" Width="50" SelectionChanged="SpeedComboBox_SelectionChanged" SelectedIndex="2">
                     <ComboBoxItem Content="0.5x"/>

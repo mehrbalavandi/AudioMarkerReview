@@ -85,6 +85,11 @@ CustomLayoutGenerator ──► StartMs/EndMs روی هر SpanData ──► ا�
 کلمات هایلایت می‌شود — همان چیزی که در نهایت در اپ می‌بینید)،
 `ApplyCurrentSpeedSelection`، `CleanupPlayback`.
 
+میان‌برهای صفحه‌کلید: `Space` پخش/مکث، `Left` و `Right` حرکت به‌اندازه‌ی
+قابل‌تنظیم، `Shift+Left/Right` حرکت با اندازه‌ی جداگانه، و `Ctrl+O` بازکردنِ
+فایلِ صوتی. دو مقدارِ جابه‌جایی از دکمه‌ی **Settings** تنظیم و در
+`%LocalAppData%\AudioMarkerReview\settings.json` نگه‌داری می‌شوند.
+
 **زوم** — `ChangeZoom` روی محورِ زمان، برای دقتِ بیشتر.
 
 **خروجی** — `CopyMarkersButton_Click`، `SaveMarkersButton_Click`،

@@ -49,6 +49,7 @@ namespace AudioMarkerReview
         private SoundTouchWaveProvider? _soundTouch; // wraps _playbackReader for pitch-preserving speed control
         private WaveOutEvent? _waveOut;
         private readonly DispatcherTimerWrapper _playbackTimer;
+        private UserSettings _userSettings;
         private int _currentWordIndex = -1;
 
         // ---- waveform / markers ------------------------------------------------
@@ -79,6 +80,7 @@ namespace AudioMarkerReview
         public MainWindow()
         {
             InitializeComponent();
+            _userSettings = LoadUserSettings();
             _playbackTimer = new DispatcherTimerWrapper(TimeSpan.FromMilliseconds(50), PlaybackTimer_Tick);
             Closing += (_, _) => CleanupPlayback();
             PreviewKeyDown += MainWindow_PreviewKeyDown;
@@ -86,9 +88,80 @@ namespace AudioMarkerReview
 
         private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (Keyboard.Modifiers != ModifierKeys.Control) return;
-            if (e.Key == Key.Z && UndoButton.IsEnabled) { Undo(); e.Handled = true; }
-            else if (e.Key == Key.Y && RedoButton.IsEnabled) { Redo(); e.Handled = true; }
+            ModifierKeys modifiers = Keyboard.Modifiers;
+            if (modifiers == ModifierKeys.Control)
+            {
+                if (e.Key == Key.O)
+                {
+                    OpenAudioButton_Click(OpenAudioButton, new RoutedEventArgs());
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Z && UndoButton.IsEnabled)
+                {
+                    Undo();
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Y && RedoButton.IsEnabled)
+                {
+                    Redo();
+                    e.Handled = true;
+                }
+                return;
+            }
+
+            if (e.Key == Key.Space)
+            {
+                TogglePlayback();
+                e.Handled = true;
+                return;
+            }
+
+            if (modifiers != ModifierKeys.None && modifiers != ModifierKeys.Shift) return;
+            if (TrackComboBox.IsKeyboardFocusWithin || SpeedComboBox.IsKeyboardFocusWithin ||
+                _playbackReader == null) return;
+
+            int direction = e.Key == Key.Left ? -1 : e.Key == Key.Right ? 1 : 0;
+            if (direction == 0) return;
+
+            double seekSeconds = modifiers == ModifierKeys.Shift
+                ? _userSettings.ShiftSeekSeconds
+                : _userSettings.SeekSeconds;
+            int targetMs = (int)Math.Round((_playbackReader?.CurrentTime.TotalMilliseconds ?? 0) +
+                                           direction * seekSeconds * 1000);
+            SeekTo(targetMs);
+            e.Handled = true;
+        }
+
+        private static UserSettings LoadUserSettings()
+        {
+            try
+            {
+                return UserSettings.Load();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
+                                       ex is JsonException || ex is InvalidDataException)
+            {
+                MessageBox.Show($"Could not load settings. Default seek amounts will be used.\n{ex.Message}",
+                    "Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return new UserSettings();
+            }
+        }
+
+        private void SettingsButton_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new SettingsWindow(_userSettings) { Owner = this };
+            if (dialog.ShowDialog() != true || dialog.Settings == null) return;
+
+            try
+            {
+                dialog.Settings.Save();
+                _userSettings = dialog.Settings;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show(this, $"Could not save settings:\n{ex.Message}", "Settings",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         // =====================================================================
@@ -902,6 +975,11 @@ namespace AudioMarkerReview
         // =====================================================================
 
         private void PlayPauseButton_Click(object sender, RoutedEventArgs e)
+        {
+            TogglePlayback();
+        }
+
+        private void TogglePlayback()
         {
             if (_waveOut == null) return;
             if (_waveOut.PlaybackState == PlaybackState.Playing)
