@@ -55,6 +55,8 @@ namespace AudioMarkerReview
         private TimeSpan _playbackPositionAnchor;
         private double _playbackTempoAnchor = 1;
         private int _currentWordIndex = -1;
+        private const int PlaybackOutputLatencyMs = 80;
+        private const int PlaybackOutputBufferCount = 3;
 
         // ---- waveform / markers ------------------------------------------------
         private const double DefaultPixelsPerSecond = 60;
@@ -92,7 +94,7 @@ namespace AudioMarkerReview
             _settingsLoaded = true;
             VolumeSlider.ValueChanged += VolumeSlider_ValueChanged;
             VolumeValueText.Text = $"{Math.Round(VolumeSlider.Value * 100):0}%";
-            _playbackTimer = new DispatcherTimerWrapper(TimeSpan.FromMilliseconds(20), PlaybackTimer_Tick);
+            _playbackTimer = new DispatcherTimerWrapper(TimeSpan.FromMilliseconds(16), PlaybackTimer_Tick);
             Closing += (_, _) =>
             {
                 SaveCurrentSession();
@@ -1108,7 +1110,9 @@ namespace AudioMarkerReview
                 UpdatePlayheadPosition(GetPlaybackPosition());
                 PlayPauseButton.Content = "Play";
                 _playbackTimer.Stop();
-                SaveCurrentSession();
+                Dispatcher.BeginInvoke(
+                    new Action(SaveCurrentSession),
+                    System.Windows.Threading.DispatcherPriority.Background);
             }
             else
             {
@@ -1162,6 +1166,8 @@ namespace AudioMarkerReview
             if (_soundTouch == null) return;
 
             var player = new WaveOutEvent();
+            player.DesiredLatency = PlaybackOutputLatencyMs;
+            player.NumberOfBuffers = PlaybackOutputBufferCount;
             player.Init(_soundTouch);
             player.Volume = (float)VolumeSlider.Value;
             player.PlaybackStopped += (_, _) => Dispatcher.BeginInvoke(() =>
