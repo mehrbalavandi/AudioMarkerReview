@@ -51,6 +51,9 @@ namespace AudioMarkerReview
         private readonly DispatcherTimerWrapper _playbackTimer;
         private UserSettings _userSettings;
         private bool _settingsLoaded;
+        private long _playbackPositionAnchorBytes;
+        private TimeSpan _playbackPositionAnchor;
+        private double _playbackTempoAnchor = 1;
         private int _currentWordIndex = -1;
 
         // ---- waveform / markers ------------------------------------------------
@@ -179,7 +182,7 @@ namespace AudioMarkerReview
             double seekSeconds = modifiers == ModifierKeys.Shift
                 ? _userSettings.ShiftSeekSeconds
                 : _userSettings.SeekSeconds;
-            int targetMs = (int)Math.Round((_playbackReader?.CurrentTime.TotalMilliseconds ?? 0) +
+            int targetMs = (int)Math.Round(GetPlaybackPosition().TotalMilliseconds +
                                            direction * seekSeconds * 1000);
             SeekTo(targetMs);
             e.Handled = true;
@@ -269,14 +272,7 @@ namespace AudioMarkerReview
                 _soundTouch.OptimizeForSpeech();
                 ApplyCurrentSpeedSelection();
 
-                _waveOut = new WaveOutEvent();
-                _waveOut.Init(_soundTouch);
-                _waveOut.Volume = (float)VolumeSlider.Value;
-                _waveOut.PlaybackStopped += (_, _) => Dispatcher.Invoke(() =>
-                {
-                    PlayPauseButton.Content = "Play";
-                    SaveCurrentSession();
-                });
+                InitializePlaybackOutput(_playbackReader.CurrentTime);
 
                 PlayPauseButton.IsEnabled = true;
 
@@ -1096,8 +1092,7 @@ namespace AudioMarkerReview
             if (_waveOut.PlaybackState == PlaybackState.Playing)
             {
                 _waveOut.Pause();
-                if (_playbackReader != null)
-                    UpdatePlayheadPosition(_playbackReader.CurrentTime);
+                UpdatePlayheadPosition(GetPlaybackPosition());
                 PlayPauseButton.Content = "Play";
                 _playbackTimer.Stop();
                 SaveCurrentSession();
@@ -1120,17 +1115,102 @@ namespace AudioMarkerReview
         {
             if (_playbackReader == null || _audio == null) return;
             ms = Math.Max(0, Math.Min(ms, (int)(_audio.DurationSeconds * 1000)));
-            _playbackReader.CurrentTime = TimeSpan.FromMilliseconds(ms);
-            _soundTouch?.Clear(); // flush internal time-stretch buffers so playback doesn't resume mid-stale-chunk
-            UpdatePlayheadPosition(_playbackReader.CurrentTime);
+            bool resumePlayback = _waveOut?.PlaybackState == PlaybackState.Playing;
+            ResetPlaybackAt(TimeSpan.FromMilliseconds(ms), resumePlayback);
             SaveCurrentSession();
+        }
+
+        private void ResetPlaybackAt(TimeSpan position, bool resumePlayback)
+        {
+            if (_playbackReader == null) return;
+
+            _playbackTimer.Stop();
+            StopPlaybackOutput();
+            _playbackReader.CurrentTime = position;
+            _soundTouch?.Clear();
+            InitializePlaybackOutput(_playbackReader.CurrentTime);
+            UpdatePlayheadPosition(_playbackReader.CurrentTime);
+
+            if (resumePlayback && _waveOut != null)
+            {
+                _waveOut.Play();
+                PlayPauseButton.Content = "Pause";
+                _playbackTimer.Start();
+            }
+            else
+            {
+                PlayPauseButton.Content = "Play";
+            }
+        }
+
+        private void InitializePlaybackOutput(TimeSpan positionAnchor)
+        {
+            StopPlaybackOutput();
+            if (_soundTouch == null) return;
+
+            var player = new WaveOutEvent();
+            player.Init(_soundTouch);
+            player.Volume = (float)VolumeSlider.Value;
+            player.PlaybackStopped += (_, _) => Dispatcher.BeginInvoke(() =>
+            {
+                if (!ReferenceEquals(_waveOut, player)) return;
+                _playbackTimer.Stop();
+                PlayPauseButton.Content = "Play";
+                UpdatePlayheadPosition(GetPlaybackPosition());
+                SaveCurrentSession();
+            });
+            _waveOut = player;
+            SetPlaybackPositionAnchor(positionAnchor);
+        }
+
+        private void StopPlaybackOutput()
+        {
+            WaveOutEvent? previousPlayer = _waveOut;
+            _waveOut = null;
+            if (previousPlayer != null)
+            {
+                previousPlayer.Stop();
+                previousPlayer.Dispose();
+            }
+        }
+
+        private void SetPlaybackPositionAnchor(TimeSpan position)
+        {
+            if (_waveOut == null || _soundTouch == null) return;
+
+            _playbackPositionAnchor = position;
+            _playbackPositionAnchorBytes = _waveOut.GetPosition();
+            _playbackTempoAnchor = TryGetSelectedPlaybackSpeed(out double speed) ? speed : 1;
+        }
+
+        private TimeSpan GetPlaybackPosition()
+        {
+            if (_playbackReader == null || _waveOut == null || _soundTouch == null)
+                return _playbackReader?.CurrentTime ?? TimeSpan.Zero;
+
+            int bytesPerSecond = _soundTouch.WaveFormat.AverageBytesPerSecond;
+            if (bytesPerSecond <= 0) return _playbackPositionAnchor;
+
+            // The reader is ahead because SoundTouch and WaveOut buffer upcoming audio.
+            long outputBytes = Math.Max(0, _waveOut.GetPosition() - _playbackPositionAnchorBytes);
+            double elapsedSourceTicks = outputBytes * (double)TimeSpan.TicksPerSecond /
+                                        bytesPerSecond * _playbackTempoAnchor;
+            long positionTicks = (long)Math.Min(
+                _audio?.DurationSeconds * TimeSpan.TicksPerSecond ?? long.MaxValue,
+                _playbackPositionAnchor.Ticks + elapsedSourceTicks);
+            return TimeSpan.FromTicks(Math.Max(0, positionTicks));
         }
 
         private void SpeedComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            TimeSpan position = GetPlaybackPosition();
+            bool resumePlayback = _waveOut?.PlaybackState == PlaybackState.Playing;
             ApplyCurrentSpeedSelection();
-            if (_settingsLoaded)
-                SaveCurrentSession();
+
+            if (_playbackReader != null)
+                ResetPlaybackAt(position, resumePlayback);
+
+            SaveCurrentSession();
         }
 
         private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -1167,7 +1247,7 @@ namespace AudioMarkerReview
         private void PlaybackTimer_Tick()
         {
             if (_playbackReader == null) return;
-            UpdatePlayheadPosition(_playbackReader.CurrentTime);
+            UpdatePlayheadPosition(GetPlaybackPosition());
         }
 
         private void UpdatePlayheadPosition(TimeSpan position)
@@ -1220,9 +1300,7 @@ namespace AudioMarkerReview
         private void CleanupPlayback()
         {
             _playbackTimer.Stop();
-            _waveOut?.Stop();
-            _waveOut?.Dispose();
-            _waveOut = null;
+            StopPlaybackOutput();
             _soundTouch = null; // no Dispose exposed — it holds no unmanaged resources of its own
             _playbackReader?.Dispose();
             _playbackReader = null;
@@ -1233,7 +1311,7 @@ namespace AudioMarkerReview
             if (!_settingsLoaded) return;
 
             if (_playbackReader != null)
-                _userSettings.PlaybackPositionTicks = _playbackReader.CurrentTime.Ticks;
+                _userSettings.PlaybackPositionTicks = GetPlaybackPosition().Ticks;
             if (_audioPath != null)
                 _userSettings.LastAudioPath = _audioPath;
             _userSettings.ZoomPixelsPerSecond = _pixelsPerSecond;
