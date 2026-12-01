@@ -35,6 +35,7 @@ namespace AudioMarkerReview
                 ZoomPixelsPerSecond = _currentSettings.ZoomPixelsPerSecond,
                 Volume = _currentSettings.Volume,
                 PlaybackSpeedIndex = _currentSettings.PlaybackSpeedIndex,
+                PlaybackSpeed = _currentSettings.PlaybackSpeed,
                 LastAudioPath = _currentSettings.LastAudioPath,
                 PlaybackPositionTicks = _currentSettings.PlaybackPositionTicks
             };

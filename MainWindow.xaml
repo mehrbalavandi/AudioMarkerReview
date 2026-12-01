@@ -70,8 +70,12 @@
                 <Button x:Name="PlayPauseButton" Content="Play" Click="PlayPauseButton_Click" Width="60" IsEnabled="False"
                         ToolTip="Play or pause (Space)"/>
                 <TextBlock Text="Speed:" VerticalAlignment="Center" Margin="8,0,2,0"/>
-                <ComboBox x:Name="SpeedComboBox" Width="50" SelectionChanged="SpeedComboBox_SelectionChanged" SelectedIndex="2"
+                <ComboBox x:Name="SpeedComboBox" Width="60" SelectionChanged="SpeedComboBox_SelectionChanged" SelectedIndex="6"
                           ToolTip="Playback speed ([ slower, ] faster)">
+                    <ComboBoxItem Content="0.1x"/>
+                    <ComboBoxItem Content="0.2x"/>
+                    <ComboBoxItem Content="0.3x"/>
+                    <ComboBoxItem Content="0.4x"/>
                     <ComboBoxItem Content="0.5x"/>
                     <ComboBoxItem Content="0.75x"/>
                     <ComboBoxItem Content="1.0x"/>

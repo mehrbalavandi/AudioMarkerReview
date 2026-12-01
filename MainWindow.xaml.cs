@@ -1150,11 +1150,18 @@ namespace AudioMarkerReview
         private void ApplyCurrentSpeedSelection()
         {
             if (_soundTouch == null) return;
-            if (SpeedComboBox.SelectedItem is ComboBoxItem item && item.Content is string label &&
-                double.TryParse(label.TrimEnd('x', 'X'), NumberStyles.Float, CultureInfo.InvariantCulture, out double speed))
-            {
+            if (TryGetSelectedPlaybackSpeed(out double speed))
                 _soundTouch.Tempo = speed;
-            }
+        }
+
+        private bool TryGetSelectedPlaybackSpeed(out double speed)
+        {
+            speed = 0;
+            return SpeedComboBox.SelectedItem is ComboBoxItem item &&
+                   item.Content is string label &&
+                   double.TryParse(label.TrimEnd('x', 'X'), NumberStyles.Float,
+                       CultureInfo.InvariantCulture, out speed) &&
+                   UserSettings.GetPlaybackSpeedIndex(speed) >= 0;
         }
 
         private void PlaybackTimer_Tick()
@@ -1231,7 +1238,11 @@ namespace AudioMarkerReview
             _userSettings.ZoomPixelsPerSecond = _pixelsPerSecond;
             _userSettings.Volume = VolumeSlider.Value;
             if (SpeedComboBox.SelectedIndex >= 0)
+            {
                 _userSettings.PlaybackSpeedIndex = SpeedComboBox.SelectedIndex;
+                if (TryGetSelectedPlaybackSpeed(out double speed))
+                    _userSettings.PlaybackSpeed = speed;
+            }
 
             try
             {
