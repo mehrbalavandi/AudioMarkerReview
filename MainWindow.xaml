@@ -28,7 +28,7 @@
     </Window.Resources>
 
     <DockPanel>
-        <ToolBarTray DockPanel.Dock="Top">
+        <StackPanel DockPanel.Dock="Top" Orientation="Vertical">
             <ToolBar>
                 <Button x:Name="OpenAudioButton" Content="Audio" Click="OpenAudioButton_Click" Padding="8,2"
                         ToolTip="Open audio (Ctrl+O)"/>
@@ -91,7 +91,7 @@
                 <Button x:Name="ZoomInButton" Content="Zoom +" Click="ZoomInButton_Click" Padding="8,2"
                         ToolTip="Zoom in (+ or Ctrl+mouse wheel up)"/>
             </ToolBar>
-        </ToolBarTray>
+        </StackPanel>
 
         <TextBlock x:Name="StatusText" DockPanel.Dock="Top" Margin="8,4,8,0" Text="No files loaded yet." Foreground="#555" TextWrapping="Wrap"/>
         <TextBlock DockPanel.Dock="Top" Margin="8,0,8,4" FontStyle="Italic" Foreground="#888" TextWrapping="Wrap"
