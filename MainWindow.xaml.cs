@@ -81,6 +81,8 @@ namespace AudioMarkerReview
         {
             InitializeComponent();
             _userSettings = LoadUserSettings();
+            VolumeSlider.ValueChanged += VolumeSlider_ValueChanged;
+            VolumeValueText.Text = $"{Math.Round(VolumeSlider.Value * 100):0}%";
             _playbackTimer = new DispatcherTimerWrapper(TimeSpan.FromMilliseconds(20), PlaybackTimer_Tick);
             Closing += (_, _) => CleanupPlayback();
             PreviewKeyDown += MainWindow_PreviewKeyDown;
@@ -117,9 +119,35 @@ namespace AudioMarkerReview
             }
 
             if (modifiers == ModifierKeys.None &&
+                (e.Key == Key.Add || e.Key == Key.Subtract ||
+                 e.Key == Key.OemMinus))
+            {
+                ChangeZoom(e.Key == Key.Add ? 1.25 : 1 / 1.25);
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Key == Key.OemPlus && modifiers == ModifierKeys.Shift)
+            {
+                ChangeZoom(1.25);
+                e.Handled = true;
+                return;
+            }
+
+            if (modifiers == ModifierKeys.None &&
                 (e.Key == Key.Oem4 || e.Key == Key.Oem6))
             {
                 AdjustPlaybackSpeed(e.Key == Key.Oem4 ? -1 : 1);
+                e.Handled = true;
+                return;
+            }
+
+            if (modifiers == ModifierKeys.None &&
+                (e.Key == Key.Up || e.Key == Key.Down) &&
+                !TrackComboBox.IsKeyboardFocusWithin && !SpeedComboBox.IsKeyboardFocusWithin)
+            {
+                VolumeSlider.Value = Math.Max(VolumeSlider.Minimum,
+                    Math.Min(VolumeSlider.Maximum, VolumeSlider.Value + (e.Key == Key.Up ? 0.05 : -0.05)));
                 e.Handled = true;
                 return;
             }
@@ -205,6 +233,7 @@ namespace AudioMarkerReview
 
                 _waveOut = new WaveOutEvent();
                 _waveOut.Init(_soundTouch);
+                _waveOut.Volume = (float)VolumeSlider.Value;
                 _waveOut.PlaybackStopped += (_, _) => Dispatcher.Invoke(() => PlayPauseButton.Content = "Play");
 
                 PlayPauseButton.IsEnabled = true;
@@ -917,6 +946,14 @@ namespace AudioMarkerReview
         private void ZoomInButton_Click(object sender, RoutedEventArgs e) => ChangeZoom(1.25);
         private void ZoomOutButton_Click(object sender, RoutedEventArgs e) => ChangeZoom(1 / 1.25);
 
+        private void WaveScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+
+            ChangeZoom(e.Delta > 0 ? 1.25 : 1 / 1.25);
+            e.Handled = true;
+        }
+
         private void ChangeZoom(double factor)
         {
             if (_audio == null) return;
@@ -1028,6 +1065,13 @@ namespace AudioMarkerReview
 
         private void SpeedComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
             ApplyCurrentSpeedSelection();
+
+        private void VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            VolumeValueText.Text = $"{Math.Round(VolumeSlider.Value * 100):0}%";
+            if (_waveOut != null)
+                _waveOut.Volume = (float)VolumeSlider.Value;
+        }
 
         /// <summary>Reads the "1.25x" style text of the selected ComboBoxItem and applies
         /// it as SoundTouch's Tempo (speed changes, pitch stays put — no chipmunk effect).</summary>
