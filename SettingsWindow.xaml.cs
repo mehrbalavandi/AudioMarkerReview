@@ -6,11 +6,14 @@ namespace AudioMarkerReview
 {
     public partial class SettingsWindow : Window
     {
+        private readonly UserSettings _currentSettings;
+
         public UserSettings? Settings { get; private set; }
 
         public SettingsWindow(UserSettings settings)
         {
             InitializeComponent();
+            _currentSettings = settings;
             SeekTextBox.Text = settings.SeekSeconds.ToString("0.##", CultureInfo.InvariantCulture);
             ShiftSeekTextBox.Text = settings.ShiftSeekSeconds.ToString("0.##", CultureInfo.InvariantCulture);
         }
@@ -28,7 +31,12 @@ namespace AudioMarkerReview
             Settings = new UserSettings
             {
                 SeekSeconds = seekSeconds,
-                ShiftSeekSeconds = shiftSeekSeconds
+                ShiftSeekSeconds = shiftSeekSeconds,
+                ZoomPixelsPerSecond = _currentSettings.ZoomPixelsPerSecond,
+                Volume = _currentSettings.Volume,
+                PlaybackSpeedIndex = _currentSettings.PlaybackSpeedIndex,
+                LastAudioPath = _currentSettings.LastAudioPath,
+                PlaybackPositionTicks = _currentSettings.PlaybackPositionTicks
             };
             DialogResult = true;
         }

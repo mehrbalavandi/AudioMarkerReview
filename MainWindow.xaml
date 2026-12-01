@@ -82,6 +82,7 @@
                 <TextBlock Text="Volume:" VerticalAlignment="Center" Margin="8,0,2,0"/>
                 <Slider x:Name="VolumeSlider" Width="90" Minimum="0" Maximum="1" Value="1"
                         SmallChange="0.05" LargeChange="0.1" VerticalAlignment="Center"
+                        PreviewMouseLeftButtonUp="VolumeSlider_PreviewMouseLeftButtonUp"
                         ToolTip="Volume (Up/Down adjusts by 5%)"/>
                 <TextBlock x:Name="VolumeValueText" Text="100%" MinWidth="38"
                            VerticalAlignment="Center" Margin="2,0,4,0"/>
