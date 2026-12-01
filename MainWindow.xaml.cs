@@ -81,7 +81,7 @@ namespace AudioMarkerReview
         {
             InitializeComponent();
             _userSettings = LoadUserSettings();
-            _playbackTimer = new DispatcherTimerWrapper(TimeSpan.FromMilliseconds(50), PlaybackTimer_Tick);
+            _playbackTimer = new DispatcherTimerWrapper(TimeSpan.FromMilliseconds(20), PlaybackTimer_Tick);
             Closing += (_, _) => CleanupPlayback();
             PreviewKeyDown += MainWindow_PreviewKeyDown;
         }
@@ -200,6 +200,7 @@ namespace AudioMarkerReview
 
                 EnsureBoundariesInitialized();
                 RebuildWaveform();
+                UpdatePlayheadPosition(_playbackReader.CurrentTime);
                 UpdateStatus();
             }
             catch (Exception ex)
@@ -985,6 +986,8 @@ namespace AudioMarkerReview
             if (_waveOut.PlaybackState == PlaybackState.Playing)
             {
                 _waveOut.Pause();
+                if (_playbackReader != null)
+                    UpdatePlayheadPosition(_playbackReader.CurrentTime);
                 PlayPauseButton.Content = "Play";
                 _playbackTimer.Stop();
             }
@@ -1002,7 +1005,7 @@ namespace AudioMarkerReview
             ms = Math.Max(0, Math.Min(ms, (int)(_audio.DurationSeconds * 1000)));
             _playbackReader.CurrentTime = TimeSpan.FromMilliseconds(ms);
             _soundTouch?.Clear(); // flush internal time-stretch buffers so playback doesn't resume mid-stale-chunk
-            UpdatePlayheadPosition(ms);
+            UpdatePlayheadPosition(_playbackReader.CurrentTime);
         }
 
         private void SpeedComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
@@ -1023,12 +1026,14 @@ namespace AudioMarkerReview
         private void PlaybackTimer_Tick()
         {
             if (_playbackReader == null) return;
-            int ms = (int)_playbackReader.CurrentTime.TotalMilliseconds;
-            UpdatePlayheadPosition(ms);
+            UpdatePlayheadPosition(_playbackReader.CurrentTime);
         }
 
-        private void UpdatePlayheadPosition(int ms)
+        private void UpdatePlayheadPosition(TimeSpan position)
         {
+            int ms = (int)position.TotalMilliseconds;
+            PlaybackTimeText.Text = FormatPlaybackTime(position);
+
             double x = MsToPixels(ms);
             PlayheadLine.X1 = x;
             PlayheadLine.X2 = x;
@@ -1041,6 +1046,18 @@ namespace AudioMarkerReview
 
             int idx = FindWordIndexAt(ms);
             HighlightCurrentWord(idx);
+        }
+
+        private static string FormatPlaybackTime(TimeSpan position)
+        {
+            long ticksPerMillisecond = TimeSpan.TicksPerMillisecond;
+            long roundedTicks = ((Math.Max(0, position.Ticks) + ticksPerMillisecond / 2) /
+                                 ticksPerMillisecond) * ticksPerMillisecond;
+            TimeSpan roundedPosition = TimeSpan.FromTicks(roundedTicks);
+            string minutesSeconds = roundedPosition.ToString(@"mm\:ss\.fff", CultureInfo.InvariantCulture);
+            return roundedPosition.TotalHours >= 1
+                ? $"{(long)roundedPosition.TotalHours:00}:{minutesSeconds}"
+                : minutesSeconds;
         }
 
         private int FindWordIndexAt(int ms)

@@ -84,6 +84,8 @@ CustomLayoutGenerator ──► StartMs/EndMs روی هر SpanData ──► ا�
 `UpdatePlayheadPosition`، `HighlightCurrentWord` (کلمه‌ی جاری در پنلِ
 کلمات هایلایت می‌شود — همان چیزی که در نهایت در اپ می‌بینید)،
 `ApplyCurrentSpeedSelection`، `CleanupPlayback`.
+زمانِ جاریِ پخش کنارِ دکمه‌ی Play با دقتِ میلی‌ثانیه نمایش داده می‌شود و
+هم‌زمان با پخش، مکث و جابه‌جاییِ موقعیت به‌روز می‌ماند.
 
 میان‌برهای صفحه‌کلید: `Space` پخش/مکث، `Left` و `Right` حرکت به‌اندازه‌ی
 قابل‌تنظیم، `Shift+Left/Right` حرکت با اندازه‌ی جداگانه، و `Ctrl+O` بازکردنِ
