@@ -1249,6 +1249,7 @@ namespace AudioMarkerReview
         {
             int ms = (int)position.TotalMilliseconds;
             PlaybackTimeText.Text = FormatPlaybackTime(position);
+            PlaybackTimeMs.Text = position.TotalMilliseconds.ToString();
 
             double x = MsToPixels(ms);
             PlayheadLine.X1 = x;

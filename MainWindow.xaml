@@ -116,12 +116,16 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <TextBlock x:Name="PlaybackTimeText" Grid.Row="0" Text="00:00.000"
                        HorizontalAlignment="Center" FontFamily="Consolas" Margin="8,3,8,3"
                        ToolTip="Current playback position"/>
-            <ScrollViewer x:Name="WaveScrollViewer" Grid.Row="1"
+            <TextBlock x:Name="PlaybackTimeMs" Grid.Row="1" Text="00:00.000"
+                       HorizontalAlignment="Center" FontFamily="Consolas" Margin="8,3,8,3"
+                       ToolTip="Current playback position"/>
+            <ScrollViewer x:Name="WaveScrollViewer" Grid.Row="2"
                           HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
                           VerticalContentAlignment="Top"
                           PreviewMouseWheel="WaveScrollViewer_PreviewMouseWheel">
